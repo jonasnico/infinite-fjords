@@ -9,6 +9,7 @@ const files = new Map([
   ['/src/landscape.js', ['src/landscape.js', 'text/javascript; charset=utf-8']],
   ['/src/terrain.js', ['src/terrain.js', 'text/javascript; charset=utf-8']],
 ]);
+const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 5173);
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
@@ -26,6 +27,6 @@ const server = createServer(async (request, response) => {
     response.writeHead(500).end('Could not load the application.');
   }
 });
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Infinite Fjords is running at http://localhost:${port}`);
+server.listen(port, host, () => {
+  console.log(`Infinite Fjords is running at http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
 });

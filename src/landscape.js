@@ -29,17 +29,27 @@ function polygon(ctx, points, fill, outline) {
 }
 
 function pine(ctx, x, y, height, seed, opacity = 1) {
-  ctx.save();
   ctx.globalAlpha = opacity;
-  stroke(ctx, [[x, y], [x, y - height]], '#365762', .65);
+  ctx.strokeStyle = '#365762';
+  ctx.lineWidth = .65;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - height);
+  ctx.stroke();
+  ctx.fillStyle = '#365762';
+  ctx.beginPath();
   for (let branch = 0; branch < 9; branch++) {
     const t = branch / 9;
     const yy = y - height + height * t;
     const breadth = height * (.035 + t * .23);
-    polygon(ctx, [[x, yy - 2], [x - breadth, yy + height * .19], [x + 1, yy + height * .12],
-      [x + breadth * (.7 + hash(branch, seed) * .3), yy + height * .2]], '#365762');
+    ctx.moveTo(x, yy - 2);
+    ctx.lineTo(x - breadth, yy + height * .19);
+    ctx.lineTo(x + 1, yy + height * .12);
+    ctx.lineTo(x + breadth * (.7 + hash(branch, seed) * .3), yy + height * .2);
+    ctx.closePath();
   }
-  ctx.restore();
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 function cabin(ctx, x, y, size, seed) {
@@ -216,6 +226,53 @@ function boat(ctx, x, y, seed) {
   ctx.restore();
 }
 
+let grainStamp;
+const GRAIN_SIZE = 320;
+
+function getGrainStamp() {
+  if (grainStamp || typeof document === 'undefined') return grainStamp;
+  const stamp = document.createElement('canvas');
+  stamp.width = GRAIN_SIZE * 2;
+  stamp.height = GRAIN_SIZE * 2;
+  const gctx = stamp.getContext('2d');
+  gctx.scale(2, 2);
+  const count = Math.round(14000 * (GRAIN_SIZE * GRAIN_SIZE) / (TILE_WIDTH * SCENE_HEIGHT));
+  gctx.fillStyle = '#ffffff26';
+  for (let i = 0; i < count; i += 2) {
+    gctx.fillRect(hash(i, 109) * GRAIN_SIZE, hash(i, 126) * GRAIN_SIZE, .7, .7);
+  }
+  gctx.fillStyle = '#304f5b09';
+  for (let i = 1; i < count; i += 2) {
+    gctx.fillRect(hash(i, 109) * GRAIN_SIZE, hash(i, 126) * GRAIN_SIZE, .7, .7);
+  }
+  grainStamp = stamp;
+  return grainStamp;
+}
+
+function drawPaperGrain(ctx, origin, tile, seed) {
+  const stamp = getGrainStamp();
+  if (stamp) {
+    for (let y = 0; y < SCENE_HEIGHT; y += GRAIN_SIZE) {
+      for (let x = 0; x < TILE_WIDTH; x += GRAIN_SIZE) {
+        ctx.drawImage(stamp, origin + x, y, GRAIN_SIZE, GRAIN_SIZE);
+      }
+    }
+    return;
+  }
+  ctx.fillStyle = '#ffffff26';
+  for (let i = 0; i < 14000; i += 2) {
+    const x = origin + hash(i, seed + tile * 109) * TILE_WIDTH;
+    const y = hash(i, seed + tile * 109 + 17) * SCENE_HEIGHT;
+    ctx.fillRect(x, y, .7, .7);
+  }
+  ctx.fillStyle = '#304f5b09';
+  for (let i = 1; i < 14000; i += 2) {
+    const x = origin + hash(i, seed + tile * 109) * TILE_WIDTH;
+    const y = hash(i, seed + tile * 109 + 17) * SCENE_HEIGHT;
+    ctx.fillRect(x, y, .7, .7);
+  }
+}
+
 export function drawTile(ctx, tile, seed) {
   const origin = tile * TILE_WIDTH;
   const forms = planLandforms(origin, origin + TILE_WIDTH, seed);
@@ -259,11 +316,6 @@ export function drawTile(ctx, tile, seed) {
       stroke(ctx, [[bx - 4, by + 1], [bx, by], [bx + 3, by + 2], [bx + 6, by], [bx + 10, by + 1]], '#42616e80', .8);
     }
   }
-  for (let i = 0; i < 14000; i++) {
-    const x = origin + hash(i, seed + tile * 109) * TILE_WIDTH;
-    const y = hash(i, seed + tile * 109 + 17) * SCENE_HEIGHT;
-    ctx.fillStyle = i % 2 ? '#304f5b09' : '#ffffff26';
-    ctx.fillRect(x, y, .7, .7);
-  }
+  drawPaperGrain(ctx, origin, tile, seed);
   ctx.restore();
 }
